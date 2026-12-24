@@ -1,0 +1,64 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!78 &1
+TagManager:
+  serializedVersion: 3
+  tags:
+  - Item
+  layers:
+  - Default
+  - TransparentFX
+  - Ignore Raycast
+  - 
+  - Water
+  - UI
+  - 
+  - 
+  - 
+  - 
+  - 
+  - 
+  - 
+  - 
+  - 
+  - 
+  - 
+  - 
+  - 
+  - 
+  - 
+  - 
+  - 
+  - 
+  - 
+  - 
+  - 
+  - 
+  - 
+  - 
+  - 
+  - 
+  m_SortingLayers:
+  - name: Default
+    uniqueID: 0
+    locked: 0
+  - name: ground
+    uniqueID: 757988415
+    locked: 0
+  - name: walking in front
+    uniqueID: 3403536605
+    locked: 0
+  - name: collision
+    uniqueID: 1226455093
+    locked: 0
+  - name: player
+    uniqueID: 2222338019
+    locked: 0
+  - name: walk behind
+    uniqueID: 1920917029
+    locked: 0
+  - name: decor
+    uniqueID: 1942834601
+    locked: 0
+  m_RenderingLayers:
+  - Default
