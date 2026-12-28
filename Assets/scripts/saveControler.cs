@@ -64,7 +64,12 @@ public class saveControler : MonoBehaviour
             stage1VolumeProblemSolved = stage1Controller != null && stage1Controller.CrowVolumeProblemSolved,
             stage1VolumeHintsUsed = stage1Controller != null ? stage1Controller.CrowVolumeHintsUsed : 0,
             stage1VolumeRewardGranted = stage1Controller != null && stage1Controller.CrowVolumeRewardGranted,
+<<<<<<< HEAD
             stage1Completed = stage1Controller != null && stage1Controller.StageCompleted
+=======
+            stage1Completed = stage1Controller != null && stage1Controller.StageCompleted,
+            playerHasBow = ShopController.Instance != null && ShopController.Instance.HasBow
+>>>>>>> 70a996c (Add pixel-art sprites, shop tab (4000-coin bow), bow shooting, and crow hunting animations)
         };
         File.WriteAllText(saveLocation, JsonUtility.ToJson(saveData));
     }
@@ -144,6 +149,8 @@ public class saveControler : MonoBehaviour
                 saveData.stage1VolumeProblemSolved,
                 saveData.stage1VolumeHintsUsed,
                 saveData.stage1VolumeRewardGranted);
+
+            ShopController.Instance?.RestoreShopState(saveData.playerHasBow);
 
             LoadChestStates(saveData.chestSaveData);
 
