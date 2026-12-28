@@ -1,4 +1,4 @@
-﻿using System.Collections.Generic;
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using UnityEngine;
@@ -61,6 +61,9 @@ public class saveControler : MonoBehaviour
             stage1BarrelProblemSolved = stage1Controller != null && stage1Controller.BarrelProblemSolved,
             stage1BarrelHintsUsed = stage1Controller != null ? stage1Controller.BarrelHintsUsed : 0,
             stage1BarrelRewardGranted = stage1Controller != null && stage1Controller.BarrelRewardGranted,
+            stage1VolumeProblemSolved = stage1Controller != null && stage1Controller.CrowVolumeProblemSolved,
+            stage1VolumeHintsUsed = stage1Controller != null ? stage1Controller.CrowVolumeHintsUsed : 0,
+            stage1VolumeRewardGranted = stage1Controller != null && stage1Controller.CrowVolumeRewardGranted,
             stage1Completed = stage1Controller != null && stage1Controller.StageCompleted
         };
         File.WriteAllText(saveLocation, JsonUtility.ToJson(saveData));
@@ -137,7 +140,10 @@ public class saveControler : MonoBehaviour
                 saveData.stage1BarrelProblemSolved,
                 saveData.stage1BarrelHintsUsed,
                 saveData.stage1BarrelRewardGranted,
-                saveData.stage1Completed);
+                saveData.stage1Completed,
+                saveData.stage1VolumeProblemSolved,
+                saveData.stage1VolumeHintsUsed,
+                saveData.stage1VolumeRewardGranted);
 
             LoadChestStates(saveData.chestSaveData);
 
