@@ -19,11 +19,11 @@ PrefabInstance:
     - target: {fileID: 103144304603554690, guid: 61417459e1aacd34badc702554aa8e47, type: 3}
       propertyPath: m_Sprite
       value: 
-      objectReference: {fileID: -132394033, guid: 7c2f7ace04bfc0c469adbe32f06cb9f9, type: 3}
+      objectReference: {fileID: 21300000, guid: 10375e0e5042627498ace535440e2baa, type: 3}
     - target: {fileID: 5845698808460629529, guid: 61417459e1aacd34badc702554aa8e47, type: 3}
       propertyPath: m_Sprite
       value: 
-      objectReference: {fileID: -132394033, guid: 7c2f7ace04bfc0c469adbe32f06cb9f9, type: 3}
+      objectReference: {fileID: 21300000, guid: 10375e0e5042627498ace535440e2baa, type: 3}
     - target: {fileID: 6197022043854127770, guid: 61417459e1aacd34badc702554aa8e47, type: 3}
       propertyPath: m_Name
       value: BarrelItem
@@ -59,6 +59,14 @@ PrefabInstance:
     - target: {fileID: 6403345415080448774, guid: 61417459e1aacd34badc702554aa8e47, type: 3}
       propertyPath: m_SizeDelta.y
       value: 80
+      objectReference: {fileID: 0}
+    - target: {fileID: 6403345415080448774, guid: 61417459e1aacd34badc702554aa8e47, type: 3}
+      propertyPath: m_LocalScale.x
+      value: 0.01
+      objectReference: {fileID: 0}
+    - target: {fileID: 6403345415080448774, guid: 61417459e1aacd34badc702554aa8e47, type: 3}
+      propertyPath: m_LocalScale.y
+      value: 0.01
       objectReference: {fileID: 0}
     - target: {fileID: 6403345415080448774, guid: 61417459e1aacd34badc702554aa8e47, type: 3}
       propertyPath: m_LocalPosition.x
