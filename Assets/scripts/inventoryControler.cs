@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using UnityEngine;
 
@@ -108,6 +108,7 @@ public class inventoryControler : MonoBehaviour
             if (slot.currentItem == null && slot != null)
             {
                 GameObject newItem = Instantiate(itemPrefab, slot.transform);
+                newItem.transform.localScale = Vector3.one;
                 newItem.GetComponent<RectTransform>().anchoredPosition = Vector2.zero;
                 slot.currentItem = newItem;
                 ReBuildItemCounts();
@@ -214,6 +215,7 @@ public class inventoryControler : MonoBehaviour
                 if (itemPrefab != null)
                 {
                     GameObject item = Instantiate(itemPrefab, slot.transform);
+                    item.transform.localScale = Vector3.one;
                     item.GetComponent<RectTransform>().anchoredPosition = Vector2.zero;
 
                     Item itemComponent = item.GetComponent<Item>();
