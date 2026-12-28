@@ -1,4 +1,4 @@
-using JetBrains.Annotations;
+﻿using JetBrains.Annotations;
 using UnityEngine;
 using UnityEngine.EventSystems;
 
@@ -177,14 +177,14 @@ public class itemDragHandler : MonoBehaviour, IBeginDragHandler, IDragHandler, I
         GameObject dropItem = Instantiate(gameObject, dropPosition, Quaternion.identity);
         Item droppedItem = dropItem.GetComponent<Item>();
         droppedItem.quantity = 1;
-        dropItem.GetComponent<BounceEffect>()?.StartBounce();
+        dropItem.GetComponent<BounceEffect>().StartBounce();
 
         if (quantity <= 1 && originalSlot.currentItem == null)
         {
             Destroy(gameObject);
         }
 
-        inventoryControler.Instance?.ReBuildItemCounts();
+        inventoryControler.Instance.ReBuildItemCounts();
     }
 
     public void OnPointerClick(PointerEventData eventData)
@@ -201,16 +201,13 @@ public class itemDragHandler : MonoBehaviour, IBeginDragHandler, IDragHandler, I
         if (item == null || item.quantity <= 1) return;
 
         int spilitAmount = item.quantity / 2;
-        if (spilitAmount <= 0 || inventoryControler == null) return;
+        if (spilitAmount <= 0) return;
 
         item.RemoveFromStack(spilitAmount);
 
         GameObject newItem = item.CloneItem(spilitAmount);
-        if (newItem == null)
-        {
-            item.AddToStack(spilitAmount);
-            return;
-        }
+
+        if (inventoryControler == null || newItem == null) return;
 
         foreach (Transform slotTransform in inventoryControler.inventoryPanel.transform)
         {

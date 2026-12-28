@@ -29,7 +29,7 @@ public class Chest : MonoBehaviour, IIntractable
         if (itemPrefab)
         {
             GameObject droppedItem = Instantiate(itemPrefab, transform.position + Vector3.down, Quaternion.identity);
-            droppedItem.GetComponent<BounceEffect>()?.StartBounce();
+            droppedItem.GetComponent<BounceEffect>().StartBounce();
         }
     }
 

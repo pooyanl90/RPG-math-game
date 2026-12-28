@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using UnityEngine;
 
@@ -39,7 +39,7 @@ public class inventoryControler : MonoBehaviour
     //Start is called once before the first execution of Update after the MonoBehaviour is created
     void Start()
     {
-        itemDictionary = FindFirstObjectByType<ItemDictionary>();
+        itemDictionary = FindObjectOfType<ItemDictionary>();
         ReBuildItemCounts();
     }
 
@@ -90,7 +90,7 @@ public class inventoryControler : MonoBehaviour
         foreach (Transform slotTransform in inventoryPanel.transform)
         {
             slot slot = slotTransform.GetComponent<slot>();
-            if (slot != null && slot.currentItem != null)
+            if (slot.currentItem != null && slot != null)
             {
                 Item slotItem = slot.currentItem.GetComponent<Item>();
                 if (slotItem != null && slotItem.Id == itemToAdd.Id)
@@ -105,7 +105,7 @@ public class inventoryControler : MonoBehaviour
         foreach (Transform slotTransform in inventoryPanel.transform)
         {
             slot slot = slotTransform.GetComponent<slot>();
-            if (slot != null && slot.currentItem == null)
+            if (slot.currentItem == null && slot != null)
             {
                 GameObject newItem = Instantiate(itemPrefab, slot.transform);
                 newItem.GetComponent<RectTransform>().anchoredPosition = Vector2.zero;
@@ -181,10 +181,9 @@ public class inventoryControler : MonoBehaviour
         foreach (Transform slotTransform in inventoryPanel.transform)
         {
             slot slot = slotTransform.GetComponent<slot>();
-            if (slot != null && slot.currentItem != null)
+            if (slot.currentItem != null)
             {
                 Item item = slot.currentItem.GetComponent<Item>();
-                if (item == null) continue;
                 invData.Add(new inventorySaveData
                 {
                     itemId = item.Id,
@@ -205,11 +204,6 @@ public class inventoryControler : MonoBehaviour
         for (int i = 0; i < slotCount; i++)
         {
             Instantiate(slotPrefab, inventoryPanel.transform);
-        }
-        if (inventorySaveData == null)
-        {
-            ReBuildItemCounts();
-            return;
         }
         foreach (inventorySaveData data in inventorySaveData)
         {
