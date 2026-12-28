@@ -1,4 +1,4 @@
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using UnityEngine;
@@ -42,10 +42,9 @@ public class saveControler : MonoBehaviour
             InitialiseComponents();
         }
 
-        GameObject player = GameObject.FindGameObjectWithTag("Player");
         saveData saveData = new saveData
         {
-            playerPossition = player != null ? player.transform.position : Vector3.zero,
+            playerPossition = GameObject.FindGameObjectsWithTag("Player")[0].transform.position,
             inventorySaveData = inventoryControler.GetInventoryItems(),
             hotBarSaveData = hotbarController.GetHotbarItems(),
             chestSaveData = GetChestsState(),
@@ -127,13 +126,9 @@ public class saveControler : MonoBehaviour
             questController?.RestoreQuestSaveData(saveData.questSaveData);
             playerProfile?.RestoreProfile(saveData.playerName, saveData.playerAge, saveData.hasPlayerProfile);
 
-            GameObject player = GameObject.FindGameObjectWithTag("Player");
-            if (player != null)
-            {
-                player.transform.position = saveData.playerPossition;
-            }
-            inventoryControler.SetInventoryItems(saveData.inventorySaveData ?? new List<inventorySaveData>());
-            hotbarController.SetHotbarItems(saveData.hotBarSaveData ?? new List<inventorySaveData>());
+            GameObject.FindGameObjectsWithTag("Player")[0].transform.position = saveData.playerPossition;
+            inventoryControler.SetInventoryItems(saveData.inventorySaveData);
+            hotbarController.SetHotbarItems(saveData.hotBarSaveData);
 
             stage1Controller?.RestoreStage1(
                 saveData.stage1CrowProblemSolved,

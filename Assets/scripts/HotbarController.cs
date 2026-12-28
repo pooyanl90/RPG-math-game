@@ -13,7 +13,7 @@ public class HotbarController : MonoBehaviour
 
     private void Awake()
     {
-        itemDictionary = FindFirstObjectByType<ItemDictionary>();
+        itemDictionary = FindObjectOfType<ItemDictionary>();
         hotbarKeys = new Key[slotCount];
         for (int i = 0; i < slotCount; i++)
         {
@@ -24,8 +24,7 @@ public class HotbarController : MonoBehaviour
     // Update is called once per frame
     void Update()
     {
-        if (Keyboard.current == null) return;
-        for (int i = 0; i < slotCount; i++)
+        for (int i = 0;i < slotCount; i++)
         {
             if (Keyboard.current[hotbarKeys[i]].wasPressedThisFrame)
             {
@@ -36,12 +35,11 @@ public class HotbarController : MonoBehaviour
 
     void UseItemInSlot(int index)
     {
-        if (hotbarPanel == null || index < 0 || index >= hotbarPanel.transform.childCount) return;
         slot slot = hotbarPanel.transform.GetChild(index).GetComponent<slot>();
-        if (slot != null && slot.currentItem != null)
+        if (slot.currentItem != null)
         {
             Item item = slot.currentItem.GetComponent<Item>();
-            item?.UseItem();
+            item.UseItem();
         }
     }
 
@@ -51,16 +49,10 @@ public class HotbarController : MonoBehaviour
         foreach (Transform slotTransform in hotbarPanel.transform)
         {
             slot slot = slotTransform.GetComponent<slot>();
-            if (slot != null && slot.currentItem != null)
+            if (slot.currentItem != null)
             {
                 Item item = slot.currentItem.GetComponent<Item>();
-                if (item == null) continue;
-                hotbarData.Add(new inventorySaveData
-                {
-                    itemId = item.Id,
-                    slotIndex = slotTransform.GetSiblingIndex(),
-                    quantity = item.quantity
-                });
+                hotbarData.Add(new inventorySaveData { itemId = item.Id, slotIndex = slotTransform.GetSiblingIndex() });
             }
         }
         return hotbarData;
@@ -76,31 +68,19 @@ public class HotbarController : MonoBehaviour
         {
             Instantiate(slotPrefab, hotbarPanel.transform);
         }
-        if (inventorySaveData != null)
+        foreach (inventorySaveData data in inventorySaveData)
         {
-            foreach (inventorySaveData data in inventorySaveData)
+            if (data.slotIndex < slotCount)
             {
-                if (data.slotIndex >= 0 && data.slotIndex < slotCount)
+                slot slot = hotbarPanel.transform.GetChild(data.slotIndex).GetComponent<slot>();
+                GameObject itemPrefab = itemDictionary.GetItemPrefab(data.itemId);
+                if (itemPrefab != null)
                 {
-                    slot slot = hotbarPanel.transform.GetChild(data.slotIndex).GetComponent<slot>();
-                    GameObject itemPrefab = itemDictionary.GetItemPrefab(data.itemId);
-                    if (itemPrefab != null)
-                    {
-                        GameObject item = Instantiate(itemPrefab, slot.transform);
-                        item.GetComponent<RectTransform>().anchoredPosition = Vector2.zero;
-
-                        Item itemComponent = item.GetComponent<Item>();
-                        if (itemComponent != null && data.quantity > 1)
-                        {
-                            itemComponent.quantity = data.quantity;
-                            itemComponent.UpdateQuantityDisplay();
-                        }
-
-                        slot.currentItem = item;
-                    }
+                    GameObject item = Instantiate(itemPrefab, slot.transform);
+                    item.GetComponent<RectTransform>().anchoredPosition = Vector2.zero;
+                    slot.currentItem = item;
                 }
             }
         }
-        inventoryControler.Instance?.ReBuildItemCounts();
     }
 }
