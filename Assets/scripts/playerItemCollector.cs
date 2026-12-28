@@ -6,7 +6,7 @@ public class PlayerItemCollector : MonoBehaviour
     // Start is called once before the first execution of Update after the MonoBehaviour is created
     void Start()
     {
-        inventoryControler = FindObjectOfType<inventoryControler>();
+        inventoryControler = FindFirstObjectByType<inventoryControler>();
     }
 
     private void OnTriggerEnter2D(Collider2D collision)
@@ -14,7 +14,7 @@ public class PlayerItemCollector : MonoBehaviour
         if (collision.CompareTag("Item"))
         {
             Item item = collision.GetComponent<Item>();
-            if (item != null) 
+            if (item != null && inventoryControler != null)
             {
                 bool itemAdded = inventoryControler.AddItem(collision.gameObject);
                 if (itemAdded)
