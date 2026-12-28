@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.Globalization;
@@ -59,12 +59,19 @@ public class Stage1Controller : MonoBehaviour
     [Tooltip("اسپرایت بشکهٔ پر از آب؛ بعد از کشیدن بطری آب روی بشکه در کوله‌پشتی نمایش داده می‌شود.")]
     public Sprite fullBarrelSprite;
 
+    [Header("فونت قابل تغییر (SDF)")]
+    [Tooltip("اگر این فونت ست شود، برای دراپ‌داون یکا و متن‌های جدید از همین فونت SDF استفاده می‌شود.")]
+    public TMP_FontAsset customSdfFont;
+
     [Header("جایزه‌ها (از اینجا قابل تغییرند)")]
     [Tooltip("پاداش پایه حل مسئله کلاغ‌ها (بدون راهنما).")]
     public int crowProblemBaseReward = 3000;
 
     [Tooltip("پاداش پایه حل مسئله حجم بشکه (بدون راهنما).")]
     public int barrelProblemBaseReward = 3000;
+
+    [Tooltip("پاداش پایه حل مسئله حجم کلاغ (بدون راهنما).")]
+    public int crowVolumeProblemBaseReward = 3000;
 
     /// <summary>مدل پرداخت هزینه راهنما: کسر از پاداش آینده، پرداخت از کیف پول فعلی، یا هر دو.</summary>
     public enum HintCostMode
@@ -90,6 +97,9 @@ public class Stage1Controller : MonoBehaviour
     [Tooltip("جواب حجم بشکه (متر مکعب).")]
     public float barrelAnswer = 4.5f;
 
+    [Tooltip("جواب حجم کلاغ (متر مکعب).")]
+    public float crowVolumeAnswer = 1.5f;
+
     [Tooltip("تلرانس قبول جواب؛ اختلاف کمتر از این مقدار جواب درست حساب می‌شود.")]
     public float answerTolerance = 0.01f;
 
@@ -100,6 +110,9 @@ public class Stage1Controller : MonoBehaviour
     public bool BarrelProblemSolved { get; private set; }
     public int BarrelHintsUsed { get; private set; }
     public bool BarrelRewardGranted { get; private set; }
+    public bool CrowVolumeProblemSolved { get; private set; }
+    public int CrowVolumeHintsUsed { get; private set; }
+    public bool CrowVolumeRewardGranted { get; private set; }
     public bool StageCompleted { get; private set; }
 
     private enum StageStep
@@ -109,13 +122,29 @@ public class Stage1Controller : MonoBehaviour
         FindAndCombineInBackpack,
         AnswerBarrelProblem,
         DragCrowOntoBarrel,
+        AnswerCrowVolumeProblem,
         Completed
+    }
+
+    private enum ActiveProblemType
+    {
+        Crow,
+        Barrel,
+        CrowVolume
+    }
+
+    private enum VolumeUnit
+    {
+        CubicCentimeter = 0, // سانتی‌متر مکعب
+        CubicMeter = 1,      // متر مکعب
+        CubicKilometer = 2   // کیلومتر مکعب
     }
 
     private StageStep currentStep = StageStep.TalkToTeacher;
     private bool talkedToTeacher;
 
     private bool barrelFilledInBackpack;
+    private bool crowDroppedInBarrel;
 
     private inventoryControler inventory;
     private CoinWallet coinWallet;
@@ -139,7 +168,26 @@ public class Stage1Controller : MonoBehaviour
     private RTLTextMeshPro hintText;
     private RTLTextMeshPro rewardPreviewText;
     private RTLTextMeshPro hintButtonText;
-    private bool activeProblemIsCrow = true;
+    private ActiveProblemType activeProblem = ActiveProblemType.Crow;
+
+    // دراپ‌داون کشویی انیمیشن‌دار یکای حجم
+    private GameObject unitDropdownRoot;
+    private RTLTextMeshPro unitDropdownSelectedText;
+    private RectTransform unitDropdownArrow;
+    private RectTransform unitDropdownListRect;
+    private CanvasGroup unitDropdownListCanvasGroup;
+    private VolumeUnit selectedVolumeUnit = VolumeUnit.CubicMeter;
+    private bool isUnitDropdownOpen;
+    private Coroutine unitDropdownAnimCoroutine;
+    private const float UnitDropdownListMaxHeight = 144f;
+    private const float UnitDropdownAnimDuration = 0.22f;
+
+    private static readonly string[] VolumeUnitLabels =
+    {
+        "سانتی‌متر مکعب",
+        "متر مکعب",
+        "کیلومتر مکعب"
+    };
 
     private GameObject crowVolumePanelRoot;
 
@@ -157,6 +205,9 @@ public class Stage1Controller : MonoBehaviour
     private static readonly string BarrelQuestion =
         "بشکه‌ای با قطر ۲ متر داریم (پی = ۳) و آن را تا ارتفاع ۱.۵ متری پر از آب کرده‌ایم. حجم این استوانه چند متر مکعب است؟";
 
+    private static readonly string CrowVolumeQuestion =
+        "پس از اینکه کلاغ را در بشکه انداختی آب تا ارتفاع ۲ متری بالا آمد، حالا حجم کلاغ را حساب کن";
+
     private static readonly string[] CrowHints =
     {
         "گام ۱: تعداد آنتن‌های خانهٔ iام را ai بگیر. شرط مسئله می‌گوید برای هر سه خانه: ai + aj + ak ≥ 2",
@@ -173,6 +224,13 @@ public class Stage1Controller : MonoBehaviour
         "گام ۳: عددها را جایگذاری کن: ۳ × ۱ × ۱.۵ = ۴.۵ متر مکعب"
     };
 
+    private static readonly string[] CrowVolumeHints =
+    {
+        "گام ۱: ارتفاع آب از ۱.۵ متر به ۲ متر رسیده است، پس افزایش ارتفاع برابر ۰.۵ متر است.",
+        "گام ۲: حجم کلاغ برابر حجم آب جابه‌جا شده است: V = پی × r² × Δh = ۳ × ۱ × ۰.۵",
+        "گام ۳: حجم کلاغ ۱.۵ متر مکعب است. (۱ متر مکعب = ۱,۰۰۰,۰۰۰ سانتی‌متر مکعب = ۰.۰۰۰۰۰۰۰۰۱ کیلومتر مکعب)"
+    };
+
     private void Awake()
     {
         if (Instance != null && Instance != this)
@@ -183,7 +241,7 @@ public class Stage1Controller : MonoBehaviour
         Instance = this;
 
         EnsureReferences();
-        font = FindPersianFont();
+        font = customSdfFont != null ? customSdfFont : FindPersianFont();
         BuildUi();
     }
 
@@ -268,7 +326,8 @@ public class Stage1Controller : MonoBehaviour
     }
 
     public void RestoreStage1(bool crowProblemSolved, int crowHintsUsed, bool crowRewardGranted,
-        bool barrelProblemSolved, int barrelHintsUsed, bool barrelRewardGranted, bool completed)
+        bool barrelProblemSolved, int barrelHintsUsed, bool barrelRewardGranted, bool completed,
+        bool crowVolumeProblemSolved = false, int crowVolumeHintsUsed = 0, bool crowVolumeRewardGranted = false)
     {
         CrowProblemSolved = crowProblemSolved;
         CrowHintsUsed = Mathf.Max(0, crowHintsUsed);
@@ -276,8 +335,12 @@ public class Stage1Controller : MonoBehaviour
         BarrelProblemSolved = barrelProblemSolved;
         BarrelHintsUsed = Mathf.Max(0, barrelHintsUsed);
         BarrelRewardGranted = barrelRewardGranted;
+        CrowVolumeProblemSolved = crowVolumeProblemSolved;
+        CrowVolumeHintsUsed = Mathf.Max(0, crowVolumeHintsUsed);
+        CrowVolumeRewardGranted = crowVolumeRewardGranted;
         StageCompleted = completed;
         talkedToTeacher = crowProblemSolved;
+        crowDroppedInBarrel = crowVolumeProblemSolved;
 
         if (StageCompleted)
         {
@@ -337,9 +400,13 @@ public class Stage1Controller : MonoBehaviour
         {
             currentStep = barrelFilledInBackpack ? StageStep.AnswerBarrelProblem : StageStep.FindAndCombineInBackpack;
         }
+        else if (!CrowVolumeProblemSolved)
+        {
+            currentStep = crowDroppedInBarrel ? StageStep.AnswerCrowVolumeProblem : StageStep.DragCrowOntoBarrel;
+        }
         else
         {
-            currentStep = StageStep.DragCrowOntoBarrel;
+            currentStep = StageStep.Completed;
         }
 
         UpdateObjectiveUI();
@@ -382,8 +449,13 @@ public class Stage1Controller : MonoBehaviour
                 objective = "حجم کلاغ را پیدا کن\nکلاغ را در کوله‌پشتی روی بشکه بکش";
                 break;
 
+            case StageStep.AnswerCrowVolumeProblem:
+                objective = "پس از اینکه کلاغ را در بشکه انداختی آب تا ارتفاع ۲ متری بالا آمد، حالا حجم کلاغ را حساب کن";
+                showGreenButton = true;
+                break;
+
             default: // Completed
-                objective = "مرحلهٔ ۱ کامل شد! حجم کلاغ: ۰.۰۰۱۵ متر مکعب";
+                objective = "مرحلهٔ ۱ کامل شد! حجم کلاغ: ۱.۵ متر مکعب";
                 break;
         }
 
@@ -499,8 +571,8 @@ public class Stage1Controller : MonoBehaviour
 
             barrelFilledInBackpack = true;
             SetBarrelItemSprite(targetItemObject, filled: true);
-            StageCompleted = true;
-            ShowCrowVolumeAnnouncement();
+            crowDroppedInBarrel = true;
+            ShowMessage("پس از اینکه کلاغ را در بشکه انداختی آب تا ارتفاع ۲ متری بالا آمد! حالا حجم کلاغ را حساب کن");
             RefreshStage();
             return true;
         }
@@ -618,26 +690,70 @@ public class Stage1Controller : MonoBehaviour
     {
         if (currentStep == StageStep.AnswerCrowProblem)
         {
-            OpenAnswerPanel(isCrowProblem: true);
+            OpenAnswerPanel(ActiveProblemType.Crow);
         }
         else if (currentStep == StageStep.AnswerBarrelProblem)
         {
-            OpenAnswerPanel(isCrowProblem: false);
+            OpenAnswerPanel(ActiveProblemType.Barrel);
+        }
+        else if (currentStep == StageStep.AnswerCrowVolumeProblem)
+        {
+            OpenAnswerPanel(ActiveProblemType.CrowVolume);
         }
     }
 
-    private void OpenAnswerPanel(bool isCrowProblem)
+    private void OpenAnswerPanel(ActiveProblemType problemType)
     {
-        activeProblemIsCrow = isCrowProblem;
+        activeProblem = problemType;
 
-        answerTitleText.text = isCrowProblem ? "مسئلهٔ کلاغ‌ها" : "حجم بشکه";
-        answerQuestionText.text = isCrowProblem ? CrowQuestion : BarrelQuestion;
+        bool isCrowVolume = problemType == ActiveProblemType.CrowVolume;
+        switch (problemType)
+        {
+            case ActiveProblemType.Crow:
+                answerTitleText.text = "مسئلهٔ کلاغ‌ها";
+                answerQuestionText.text = CrowQuestion;
+                break;
+            case ActiveProblemType.Barrel:
+                answerTitleText.text = "حجم بشکه";
+                answerQuestionText.text = BarrelQuestion;
+                break;
+            case ActiveProblemType.CrowVolume:
+                answerTitleText.text = "حجم کلاغ";
+                answerQuestionText.text = CrowVolumeQuestion;
+                break;
+        }
+
+        // چیدمان فیلد عدد و باکس کشویی یکا (رو به روی هم برای سؤال حجم کلاغ)
+        RectTransform inputRect = answerInput.GetComponent<RectTransform>();
+        if (isCrowVolume)
+        {
+            inputRect.anchoredPosition = new Vector2(-115f, 18f);
+            inputRect.sizeDelta = new Vector2(270f, 62f);
+            if (unitDropdownRoot != null)
+            {
+                unitDropdownRoot.SetActive(true);
+                selectedVolumeUnit = VolumeUnit.CubicMeter;
+                UpdateUnitDropdownLabel();
+                CloseUnitDropdownImmediate();
+            }
+        }
+        else
+        {
+            inputRect.anchoredPosition = new Vector2(0f, 18f);
+            inputRect.sizeDelta = new Vector2(430f, 62f);
+            if (unitDropdownRoot != null)
+            {
+                CloseUnitDropdownImmediate();
+                unitDropdownRoot.SetActive(false);
+            }
+        }
+
         answerInput.text = string.Empty;
         feedbackText.text = string.Empty;
         feedbackText.gameObject.SetActive(false);
 
-        int hintsUsed = isCrowProblem ? CrowHintsUsed : BarrelHintsUsed;
-        string[] hints = isCrowProblem ? CrowHints : BarrelHints;
+        int hintsUsed = GetActiveHintsUsed();
+        string[] hints = GetActiveHints();
         hintText.text = hintsUsed > 0 && hintsUsed <= hints.Length ? hints[hintsUsed - 1] : string.Empty;
         hintText.gameObject.SetActive(!string.IsNullOrEmpty(hintText.text));
 
@@ -652,14 +768,61 @@ public class Stage1Controller : MonoBehaviour
 
     private void CloseAnswerPanel()
     {
+        CloseUnitDropdownImmediate();
         answerPanelRoot.SetActive(false);
         UnpauseAfterPanel();
     }
 
+    private string[] GetActiveHints()
+    {
+        return activeProblem switch
+        {
+            ActiveProblemType.Crow => CrowHints,
+            ActiveProblemType.Barrel => BarrelHints,
+            _ => CrowVolumeHints
+        };
+    }
+
+    private int GetActiveHintsUsed()
+    {
+        return activeProblem switch
+        {
+            ActiveProblemType.Crow => CrowHintsUsed,
+            ActiveProblemType.Barrel => BarrelHintsUsed,
+            _ => CrowVolumeHintsUsed
+        };
+    }
+
+    private void SetActiveHintsUsed(int used)
+    {
+        switch (activeProblem)
+        {
+            case ActiveProblemType.Crow:
+                CrowHintsUsed = used;
+                break;
+            case ActiveProblemType.Barrel:
+                BarrelHintsUsed = used;
+                break;
+            case ActiveProblemType.CrowVolume:
+                CrowVolumeHintsUsed = used;
+                break;
+        }
+    }
+
+    private int GetActiveBaseReward()
+    {
+        return activeProblem switch
+        {
+            ActiveProblemType.Crow => crowProblemBaseReward,
+            ActiveProblemType.Barrel => barrelProblemBaseReward,
+            _ => crowVolumeProblemBaseReward
+        };
+    }
+
     private void OnHintClicked()
     {
-        string[] hints = activeProblemIsCrow ? CrowHints : BarrelHints;
-        int used = activeProblemIsCrow ? CrowHintsUsed : BarrelHintsUsed;
+        string[] hints = GetActiveHints();
+        int used = GetActiveHintsUsed();
 
         if (used >= hints.Length)
         {
@@ -681,8 +844,7 @@ public class Stage1Controller : MonoBehaviour
         }
 
         used++;
-        if (activeProblemIsCrow) CrowHintsUsed = used;
-        else BarrelHintsUsed = used;
+        SetActiveHintsUsed(used);
 
         hintText.text = hints[used - 1];
         hintText.gameObject.SetActive(true);
@@ -726,8 +888,8 @@ public class Stage1Controller : MonoBehaviour
 
     private void UpdateRewardPreview()
     {
-        int baseReward = activeProblemIsCrow ? crowProblemBaseReward : barrelProblemBaseReward;
-        int used = activeProblemIsCrow ? CrowHintsUsed : BarrelHintsUsed;
+        int baseReward = GetActiveBaseReward();
+        int used = GetActiveHintsUsed();
         int reward = CurrentReward(baseReward, used);
 
         if (hintCostMode == HintCostMode.SpendFromWallet)
@@ -748,26 +910,39 @@ public class Stage1Controller : MonoBehaviour
 
     private void OnSubmitClicked()
     {
-        if (!TryParseAnswer(answerInput.text, out float value))
+        if (!TryParseAnswerDouble(answerInput.text, out double value))
         {
             ShowFeedback("عدد جواب را وارد کن", success: false);
             return;
         }
 
-        float expected = activeProblemIsCrow ? crowAnswer : barrelAnswer;
-        if (Mathf.Abs(value - expected) > answerTolerance)
+        if (activeProblem == ActiveProblemType.CrowVolume)
         {
-            ShowFeedback("جواب درست نیست، دوباره تلاش کن", success: false);
-            return;
+            double expectedVolume = GetExpectedCrowVolumeInUnit(selectedVolumeUnit);
+            double tolerance = Math.Max(expectedVolume * 0.01d, 1e-12d);
+            if (Math.Abs(value - expectedVolume) > tolerance)
+            {
+                ShowFeedback("جواب با یکای انتخاب‌شده درست نیست، دوباره تلاش کن", success: false);
+                return;
+            }
+        }
+        else
+        {
+            double expected = activeProblem == ActiveProblemType.Crow ? crowAnswer : barrelAnswer;
+            if (Math.Abs(value - expected) > answerTolerance)
+            {
+                ShowFeedback("جواب درست نیست، دوباره تلاش کن", success: false);
+                return;
+            }
         }
 
-        int baseReward = activeProblemIsCrow ? crowProblemBaseReward : barrelProblemBaseReward;
-        int used = activeProblemIsCrow ? CrowHintsUsed : BarrelHintsUsed;
+        int baseReward = GetActiveBaseReward();
+        int used = GetActiveHintsUsed();
         int reward = CurrentReward(baseReward, used);
 
         if (coinWallet == null) EnsureReferences();
 
-        if (activeProblemIsCrow)
+        if (activeProblem == ActiveProblemType.Crow)
         {
             CrowProblemSolved = true;
             if (!CrowRewardGranted)
@@ -775,8 +950,11 @@ public class Stage1Controller : MonoBehaviour
                 coinWallet?.AddCoins(reward);
                 CrowRewardGranted = true;
             }
+            CloseAnswerPanel();
+            ShowMessage($"آفرین! جواب درست بود. +{reward} سکه");
+            RefreshStage();
         }
-        else
+        else if (activeProblem == ActiveProblemType.Barrel)
         {
             BarrelProblemSolved = true;
             if (!BarrelRewardGranted)
@@ -784,11 +962,35 @@ public class Stage1Controller : MonoBehaviour
                 coinWallet?.AddCoins(reward);
                 BarrelRewardGranted = true;
             }
+            CloseAnswerPanel();
+            ShowMessage($"آفرین! جواب درست بود. +{reward} سکه");
+            RefreshStage();
         }
+        else
+        {
+            CrowVolumeProblemSolved = true;
+            if (!CrowVolumeRewardGranted)
+            {
+                coinWallet?.AddCoins(reward);
+                CrowVolumeRewardGranted = true;
+            }
+            StageCompleted = true;
+            CloseAnswerPanel();
+            ShowMessage($"آفرین! حجم کلاغ درست بود. +{reward} سکه");
+            ShowCrowVolumeAnnouncement();
+            RefreshStage();
+        }
+    }
 
-        CloseAnswerPanel();
-        ShowMessage($"آفرین! جواب درست بود. +{reward} سکه");
-        RefreshStage();
+    private double GetExpectedCrowVolumeInUnit(VolumeUnit unit)
+    {
+        double metersCubed = crowVolumeAnswer;
+        return unit switch
+        {
+            VolumeUnit.CubicCentimeter => metersCubed * 1_000_000d,
+            VolumeUnit.CubicKilometer => metersCubed / 1_000_000_000d,
+            _ => metersCubed
+        };
     }
 
     private void ShowFeedback(string message, bool success)
@@ -800,9 +1002,9 @@ public class Stage1Controller : MonoBehaviour
         feedbackText.gameObject.SetActive(true);
     }
 
-    private static bool TryParseAnswer(string text, out float value)
+    private static bool TryParseAnswerDouble(string text, out double value)
     {
-        value = 0f;
+        value = 0d;
         if (string.IsNullOrWhiteSpace(text)) return false;
 
         var builder = new StringBuilder();
@@ -814,7 +1016,7 @@ public class Stage1Controller : MonoBehaviour
             else if (ch != ' ') builder.Append(ch);
         }
 
-        return float.TryParse(builder.ToString(), NumberStyles.Float,
+        return double.TryParse(builder.ToString(), NumberStyles.Float,
             CultureInfo.InvariantCulture, out value);
     }
 
@@ -858,10 +1060,14 @@ public class Stage1Controller : MonoBehaviour
         BarrelProblemSolved = false;
         BarrelHintsUsed = 0;
         BarrelRewardGranted = false;
+        CrowVolumeProblemSolved = false;
+        CrowVolumeHintsUsed = 0;
+        CrowVolumeRewardGranted = false;
         StageCompleted = false;
         talkedToTeacher = false;
 
         barrelFilledInBackpack = false;
+        crowDroppedInBarrel = false;
 
         GameObject barrelInBackpack = FindInBackpackItem(barrelItemId);
         if (barrelInBackpack != null) SetBarrelItemSprite(barrelInBackpack, filled: false);
@@ -999,6 +1205,9 @@ public class Stage1Controller : MonoBehaviour
         answerInput = CreateInputField(card, "AnswerInput", "عدد جواب را وارد کن...",
             new Vector2(0f, 18f), new Vector2(430f, 62f));
 
+        BuildUnitDropdown(card, new Vector2(140f, 18f), new Vector2(210f, 62f));
+        unitDropdownRoot.SetActive(false);
+
         feedbackText = CreateText(card, "Feedback", string.Empty,
             new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
             new Vector2(0f, -42f), new Vector2(540f, 40f),
@@ -1043,6 +1252,227 @@ public class Stage1Controller : MonoBehaviour
             secondary: true, fontSize: 22f);
 
         answerPanelRoot.SetActive(false);
+    }
+
+    // ------------------------------------------------------------------
+    // باکس کشویی انیمیشن‌دار انتخاب یکای حجم (با فونت قابل تغییر SDF)
+    // ------------------------------------------------------------------
+
+    private void BuildUnitDropdown(Transform card, Vector2 anchoredPosition, Vector2 size)
+    {
+        TMP_FontAsset dropdownFont = customSdfFont != null ? customSdfFont : font;
+
+        unitDropdownRoot = CreateUiObject("VolumeUnitDropdown", card,
+            new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
+            anchoredPosition, size);
+
+        Image headerBg = unitDropdownRoot.AddComponent<Image>();
+        headerBg.sprite = CreateRoundedSprite(Mathf.RoundToInt(size.x), Mathf.RoundToInt(size.y), 14,
+            new Color(0.99f, 0.99f, 0.99f), new Color(0.93f, 0.93f, 0.93f),
+            new Color(1f, 0.55f, 0.10f));
+        headerBg.raycastTarget = true;
+
+        Button headerButton = unitDropdownRoot.AddComponent<Button>();
+        headerButton.targetGraphic = headerBg;
+        headerButton.onClick.AddListener(ToggleUnitDropdown);
+
+        // متن یکای انتخاب‌شده
+        GameObject selectedGo = CreateUiObject("SelectedUnitText", unitDropdownRoot.transform,
+            Vector2.zero, Vector2.one, new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.zero);
+        RectTransform selectedRect = selectedGo.GetComponent<RectTransform>();
+        selectedRect.offsetMin = new Vector2(30f, 4f);
+        selectedRect.offsetMax = new Vector2(-10f, -4f);
+        unitDropdownSelectedText = selectedGo.AddComponent<RTLTextMeshPro>();
+        unitDropdownSelectedText.font = dropdownFont;
+        unitDropdownSelectedText.fontSize = 19f;
+        unitDropdownSelectedText.fontStyle = FontStyles.Bold;
+        unitDropdownSelectedText.color = new Color(0.12f, 0.12f, 0.12f);
+        unitDropdownSelectedText.alignment = TextAlignmentOptions.Center;
+        unitDropdownSelectedText.raycastTarget = false;
+        UpdateUnitDropdownLabel();
+
+        // فلش کشویی (با انیمیشن چرخش هنگام باز و بسته شدن)
+        GameObject arrowGo = CreateUiObject("DropdownArrow", unitDropdownRoot.transform,
+            new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(0.5f, 0.5f),
+            new Vector2(18f, 0f), new Vector2(22f, 22f));
+        unitDropdownArrow = arrowGo.GetComponent<RectTransform>();
+        TMP_Text arrowText = arrowGo.AddComponent<TextMeshProUGUI>();
+        arrowText.font = dropdownFont;
+        arrowText.text = "▼";
+        arrowText.fontSize = 16f;
+        arrowText.color = new Color(0.95f, 0.45f, 0.05f);
+        arrowText.alignment = TextAlignmentOptions.Center;
+        arrowText.raycastTarget = false;
+
+        // لیست بازشونده با RectMask2D و CanvasGroup برای انیمیشن نرم ارتفاع و شفافیت
+        GameObject listGo = CreateUiObject("DropdownList", unitDropdownRoot.transform,
+            new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0.5f, 1f),
+            new Vector2(0f, -4f), new Vector2(size.x, 0f));
+        unitDropdownListRect = listGo.GetComponent<RectTransform>();
+        unitDropdownListCanvasGroup = listGo.AddComponent<CanvasGroup>();
+        unitDropdownListCanvasGroup.alpha = 0f;
+        unitDropdownListCanvasGroup.blocksRaycasts = false;
+        unitDropdownListCanvasGroup.interactable = false;
+
+        Image listBg = listGo.AddComponent<Image>();
+        listBg.sprite = CreateRoundedSprite(Mathf.RoundToInt(size.x), Mathf.RoundToInt(UnitDropdownListMaxHeight), 12,
+            Color.white, new Color(0.96f, 0.96f, 0.96f),
+            new Color(1f, 0.55f, 0.10f));
+        listBg.raycastTarget = true;
+
+        listGo.AddComponent<RectMask2D>();
+
+        float itemHeight = UnitDropdownListMaxHeight / VolumeUnitLabels.Length;
+        for (int i = 0; i < VolumeUnitLabels.Length; i++)
+        {
+            int optionIndex = i;
+            GameObject optionGo = CreateUiObject($"UnitOption_{i}", listGo.transform,
+                new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
+                new Vector2(0f, -i * itemHeight), new Vector2(size.x - 8f, itemHeight));
+
+            Image optionBg = optionGo.AddComponent<Image>();
+            optionBg.color = new Color(1f, 1f, 1f, 0.01f);
+            optionBg.raycastTarget = true;
+
+            Button optionBtn = optionGo.AddComponent<Button>();
+            optionBtn.targetGraphic = optionBg;
+            ColorBlock colors = optionBtn.colors;
+            colors.normalColor = new Color(1f, 1f, 1f, 0.01f);
+            colors.highlightedColor = new Color(1f, 0.90f, 0.78f, 1f);
+            colors.pressedColor = new Color(1f, 0.78f, 0.52f, 1f);
+            optionBtn.colors = colors;
+            optionBtn.onClick.AddListener(() => SelectUnitOption((VolumeUnit)optionIndex));
+
+            GameObject optTextGo = CreateUiObject("Label", optionGo.transform,
+                Vector2.zero, Vector2.one, new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.zero);
+            RTLTextMeshPro optText = optTextGo.AddComponent<RTLTextMeshPro>();
+            optText.font = dropdownFont;
+            optText.text = VolumeUnitLabels[i];
+            optText.fontSize = 18f;
+            optText.color = new Color(0.15f, 0.15f, 0.15f);
+            optText.alignment = TextAlignmentOptions.Center;
+            optText.raycastTarget = false;
+        }
+
+        listGo.SetActive(false);
+    }
+
+    private void UpdateUnitDropdownLabel()
+    {
+        if (unitDropdownSelectedText == null) return;
+        int index = Mathf.Clamp((int)selectedVolumeUnit, 0, VolumeUnitLabels.Length - 1);
+        unitDropdownSelectedText.text = VolumeUnitLabels[index];
+    }
+
+    private void ToggleUnitDropdown()
+    {
+        if (unitDropdownListRect == null) return;
+
+        isUnitDropdownOpen = !isUnitDropdownOpen;
+        if (isUnitDropdownOpen)
+        {
+            unitDropdownRoot.transform.SetAsLastSibling();
+            unitDropdownListRect.gameObject.SetActive(true);
+        }
+
+        if (unitDropdownAnimCoroutine != null) StopCoroutine(unitDropdownAnimCoroutine);
+        unitDropdownAnimCoroutine = StartCoroutine(AnimateUnitDropdown(isUnitDropdownOpen));
+    }
+
+    private void SelectUnitOption(VolumeUnit unit)
+    {
+        selectedVolumeUnit = unit;
+        UpdateUnitDropdownLabel();
+
+        isUnitDropdownOpen = false;
+        if (unitDropdownAnimCoroutine != null) StopCoroutine(unitDropdownAnimCoroutine);
+        unitDropdownAnimCoroutine = StartCoroutine(AnimateUnitDropdown(false));
+
+        answerInput?.ActivateInputField();
+    }
+
+    private void CloseUnitDropdownImmediate()
+    {
+        isUnitDropdownOpen = false;
+        if (unitDropdownAnimCoroutine != null)
+        {
+            StopCoroutine(unitDropdownAnimCoroutine);
+            unitDropdownAnimCoroutine = null;
+        }
+        if (unitDropdownListRect != null)
+        {
+            Vector2 s = unitDropdownListRect.sizeDelta;
+            s.y = 0f;
+            unitDropdownListRect.sizeDelta = s;
+            unitDropdownListRect.gameObject.SetActive(false);
+        }
+        if (unitDropdownListCanvasGroup != null)
+        {
+            unitDropdownListCanvasGroup.alpha = 0f;
+            unitDropdownListCanvasGroup.blocksRaycasts = false;
+            unitDropdownListCanvasGroup.interactable = false;
+        }
+        if (unitDropdownArrow != null)
+        {
+            unitDropdownArrow.localEulerAngles = Vector3.zero;
+        }
+    }
+
+    private IEnumerator AnimateUnitDropdown(bool open)
+    {
+        float startHeight = unitDropdownListRect.sizeDelta.y;
+        float targetHeight = open ? UnitDropdownListMaxHeight : 0f;
+        float startAlpha = unitDropdownListCanvasGroup.alpha;
+        float targetAlpha = open ? 1f : 0f;
+        float startAngle = unitDropdownArrow != null ? unitDropdownArrow.localEulerAngles.z : 0f;
+        if (startAngle > 180f) startAngle -= 360f;
+        float targetAngle = open ? 180f : 0f;
+
+        if (!open)
+        {
+            unitDropdownListCanvasGroup.blocksRaycasts = false;
+            unitDropdownListCanvasGroup.interactable = false;
+        }
+
+        float elapsed = 0f;
+        while (elapsed < UnitDropdownAnimDuration)
+        {
+            elapsed += Time.unscaledDeltaTime;
+            float t = Mathf.Clamp01(elapsed / UnitDropdownAnimDuration);
+            float eased = 1f - Mathf.Pow(1f - t, 3f); // EaseOutCubic
+
+            Vector2 size = unitDropdownListRect.sizeDelta;
+            size.y = Mathf.Lerp(startHeight, targetHeight, eased);
+            unitDropdownListRect.sizeDelta = size;
+            unitDropdownListCanvasGroup.alpha = Mathf.Lerp(startAlpha, targetAlpha, eased);
+
+            if (unitDropdownArrow != null)
+            {
+                unitDropdownArrow.localEulerAngles = new Vector3(0f, 0f, Mathf.Lerp(startAngle, targetAngle, eased));
+            }
+            yield return null;
+        }
+
+        Vector2 finalSize = unitDropdownListRect.sizeDelta;
+        finalSize.y = targetHeight;
+        unitDropdownListRect.sizeDelta = finalSize;
+        unitDropdownListCanvasGroup.alpha = targetAlpha;
+        if (unitDropdownArrow != null)
+        {
+            unitDropdownArrow.localEulerAngles = new Vector3(0f, 0f, targetAngle);
+        }
+
+        if (open)
+        {
+            unitDropdownListCanvasGroup.blocksRaycasts = true;
+            unitDropdownListCanvasGroup.interactable = true;
+        }
+        else
+        {
+            unitDropdownListRect.gameObject.SetActive(false);
+        }
+
+        unitDropdownAnimCoroutine = null;
     }
 
     private void BuildCrowVolumePanel(Transform hudParent)

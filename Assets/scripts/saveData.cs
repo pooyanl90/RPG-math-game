@@ -1,4 +1,4 @@
-﻿using System.Collections.Generic;
+using System.Collections.Generic;
 using UnityEngine;
 
 [System.Serializable]
@@ -25,6 +25,9 @@ public class saveData
     public bool stage1BarrelProblemSolved;
     public int stage1BarrelHintsUsed;
     public bool stage1BarrelRewardGranted;
+    public bool stage1VolumeProblemSolved;
+    public int stage1VolumeHintsUsed;
+    public bool stage1VolumeRewardGranted;
     public bool stage1Completed;
 }
 
