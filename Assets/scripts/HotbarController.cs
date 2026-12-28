@@ -77,7 +77,6 @@ public class HotbarController : MonoBehaviour
                 if (itemPrefab != null)
                 {
                     GameObject item = Instantiate(itemPrefab, slot.transform);
-                    item.transform.localScale = Vector3.one;
                     item.GetComponent<RectTransform>().anchoredPosition = Vector2.zero;
                     slot.currentItem = item;
                 }

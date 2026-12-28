@@ -29,9 +29,6 @@ public class saveData
     public int stage1VolumeHintsUsed;
     public bool stage1VolumeRewardGranted;
     public bool stage1Completed;
-
-    // فروشگاه: آیا بازیکن کمان را خریده است؟
-    public bool playerHasBow;
 }
 
 [System.Serializable]
