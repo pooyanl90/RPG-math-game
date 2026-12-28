@@ -1,0 +1,23 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2d01f8bde29dd3b429501ccb68744843, type: 3}
+  m_Name: "\u0628\u0631\u062F\u0627\u0634\u062A\u0646 \u0645\u0639\u062C\u0648\u0646"
+  m_EditorClassIdentifier: 
+  questId: "\u0628\u0631\u062F\u0627\u0634\u062A\u0646c7e280d2-ef3f-4c77-936a-b921c85dc3ea"
+  questName: "\u0628\u0631\u062F\u0627\u0634\u062A\u0646 \u0645\u0639\u062C\u0648\u0646"
+  description: "\u0628\u0631\u062F\u0627\u0634\u062A\u0646 2 \u0645\u0639\u062C\u0648\u0646"
+  objectives:
+  - objectiveId: 1
+    description: "\u0628\u0631\u062F\u0627\u0634\u062A\u0646 2 \u0645\u0639\u062C\u0648\u0646"
+    type: 0
+    requiredAmount: 2
+    currentAmount: 0

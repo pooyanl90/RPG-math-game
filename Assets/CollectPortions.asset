@@ -14,11 +14,12 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   questId: ffcea7e69-09ff-4486-93de-ee321d3a331c
   questName: "\u0628\u0631\u062F\u0627\u0634\u062A\u0646 \u0645\u0639\u062C\u0648\u0646"
-  description: "\u0634\u0645\u0627 \u0628\u0627\u06CC\u062F 5 \u0645\u0639\u062C\u0648\u0646
+  description: "\u0634\u0645\u0627 \u0628\u0627\u06CC\u062F 2 \u0645\u0639\u062C\u0648\u0646
     \u0628\u0631\u0627\u06CC \u06A9\u0645\u06A9 \u0628\u0631\u062F\u0627\u0631\u06CC\u062F"
+  coinReward: 200
   objectives:
   - objectiveId: 1
-    description: "\u0628\u0631\u062F\u0627\u0634\u062A\u0646 5 \u0645\u0639\u062C\u0648\u0646"
+    description: "\u0628\u0631\u062F\u0627\u0634\u062A\u0646 2 \u0645\u0639\u062C\u0648\u0646"
     type: 0
-    requiredAmount: 5
+    requiredAmount: 2
     currentAmount: 0

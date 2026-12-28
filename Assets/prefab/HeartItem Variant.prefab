@@ -14,7 +14,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: -4546432448518548802, guid: 61417459e1aacd34badc702554aa8e47, type: 3}
       propertyPath: Name
-      value: "\u0642\u0644\u0628"
+      value: "\u0628\u0637\u0631\u06CC"
       objectReference: {fileID: 0}
     - target: {fileID: 103144304603554690, guid: 61417459e1aacd34badc702554aa8e47, type: 3}
       propertyPath: m_Sprite

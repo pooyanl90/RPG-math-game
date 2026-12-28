@@ -1,3 +1,4 @@
+﻿using System;
 using System.Collections;
 using TMPro;
 using RTLTMPro;
@@ -15,6 +16,9 @@ public class NPC : MonoBehaviour, IIntractable
     private int dialogueIndex;
     private bool isTyping, isDialogueActive;
 
+    /// <summary>وقتی گفت‌وگو کاملاً تمام شد پخش می‌شود (مثلاً برای باز کردن مرحله بعد از حرف زدن با معلم).</summary>
+    public event Action OnDialogueEnded;
+
     public bool CanIntract()
     {
         return !isDialogueActive;
@@ -28,8 +32,8 @@ public class NPC : MonoBehaviour, IIntractable
         {
             NextLine();
         }
-        else 
-        { 
+        else
+        {
             StartDialogue();
         }
     }
@@ -54,7 +58,7 @@ public class NPC : MonoBehaviour, IIntractable
         if (isTyping)
         {
             StopAllCoroutines();
-            dialogueText.SetText(dialogueData.dialogueLines[dialogueIndex]); // Fix: Use the string value of dialogueLines
+            dialogueText.text = dialogueData.dialogueLines[dialogueIndex]; // Fix: Use the string value of dialogueLines
             isTyping = false;
         }
         else if (++dialogueIndex < dialogueData.dialogueLines.Length)
@@ -100,5 +104,7 @@ public class NPC : MonoBehaviour, IIntractable
         dialogueText.SetText("");
         dialoguePanel.SetActive(false);
         PuaseController.SetPuase(false);
+
+        OnDialogueEnded?.Invoke();
     }
 }

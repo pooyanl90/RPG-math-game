@@ -11,13 +11,12 @@ public class itemDragHandler : MonoBehaviour, IBeginDragHandler, IDragHandler, I
 
     private inventoryControler inventoryControler;
 
-
-    // Start is called once before the first execution of Update after the MonoBehaviour is created
     void Start()
     {
         canvasGroup = GetComponent<CanvasGroup>();
         inventoryControler = inventoryControler.Instance;
     }
+
     public void OnBeginDrag(PointerEventData eventData)
     {
         originalParent = transform.parent;
@@ -44,7 +43,6 @@ public class itemDragHandler : MonoBehaviour, IBeginDragHandler, IDragHandler, I
             droopSlot = eventData.pointerEnter.GetComponentInParent<slot>();
         }
 
-        // جلوگیری از نابود شدن آیتم هنگام بازگرداندن آن به همان اسلات
         if (droopSlot == originalSlot)
         {
             transform.SetParent(originalParent);
@@ -54,6 +52,28 @@ public class itemDragHandler : MonoBehaviour, IBeginDragHandler, IDragHandler, I
 
         if (droopSlot != null)
         {
+            // ترکیب مرحله ۱ در کوله‌پشتی: بطری آب روی بشکه (پر کردن بشکه) یا کلاغ روی بشکه (پایان مرحله).
+            Item draggedForCombine = GetComponent<Item>();
+            Item targetForCombine = droopSlot.currentItem != null
+                ? droopSlot.currentItem.GetComponent<Item>()
+                : null;
+            Stage1Controller stageForCombine = Stage1Controller.Instance;
+            if (stageForCombine != null && draggedForCombine != null && targetForCombine != null &&
+                stageForCombine.IsBackpackCombineAttempt(draggedForCombine.Id, targetForCombine.Id))
+            {
+                transform.SetParent(originalParent);
+                GetComponent<RectTransform>().anchoredPosition = Vector2.zero;
+                if (originalSlot != null) originalSlot.currentItem = gameObject;
+
+                if (stageForCombine.TryBackpackCombine(draggedForCombine.Id, droopSlot.currentItem))
+                {
+                    originalSlot.currentItem = null;
+                    Destroy(gameObject);
+                    inventoryControler?.ReBuildItemCounts();
+                }
+                return;
+            }
+
             if (droopSlot.currentItem != null)
             {
                 Item draggedItem = GetComponent<Item>();
@@ -84,6 +104,17 @@ public class itemDragHandler : MonoBehaviour, IBeginDragHandler, IDragHandler, I
                 GetComponent<RectTransform>().anchoredPosition = Vector2.zero;
             }
         }
+        else if (IsStage1ItemDraggedOut())
+        {
+            // آیتم مرحله ۱ (کلاغ/بشکه/بطری آب) روی زمین نمی‌افتد: برمی‌گردد سر اسلاتش و
+            // Stage1Controller با پیام راهنما می‌دهد که باید روی بشکه کشیده شود.
+            transform.SetParent(originalParent);
+            GetComponent<RectTransform>().anchoredPosition = Vector2.zero;
+            if (originalSlot != null) originalSlot.currentItem = gameObject;
+
+            Item stageItem = GetComponent<Item>();
+            Stage1Controller.Instance.HandleStageItemDraggedOut(stageItem.Id);
+        }
         else if (!IsWithInInventory(eventData.position))
         {
             DropItem(originalSlot);
@@ -93,6 +124,20 @@ public class itemDragHandler : MonoBehaviour, IBeginDragHandler, IDragHandler, I
             transform.SetParent(originalParent);
             GetComponent<RectTransform>().anchoredPosition = Vector2.zero;
         }
+
+        if (droopSlot != null)
+        {
+            inventoryControler?.ReBuildItemCounts();
+        }
+    }
+
+    /// <summary>آیا آیتم درگ‌شده، آیتم مرحله ۱ است که نباید روی زمین رها شود؟</summary>
+    bool IsStage1ItemDraggedOut()
+    {
+        if (Stage1Controller.Instance == null) return false;
+
+        Item item = GetComponent<Item>();
+        return item != null && Stage1Controller.Instance.IsStage1Item(item.Id);
     }
 
     bool IsWithInInventory(Vector2 mousePosition)
@@ -162,7 +207,7 @@ public class itemDragHandler : MonoBehaviour, IBeginDragHandler, IDragHandler, I
 
         GameObject newItem = item.CloneItem(spilitAmount);
 
-        if(inventoryControler == null || newItem == null) return;
+        if (inventoryControler == null || newItem == null) return;
 
         foreach (Transform slotTransform in inventoryControler.inventoryPanel.transform)
         {
@@ -172,6 +217,7 @@ public class itemDragHandler : MonoBehaviour, IBeginDragHandler, IDragHandler, I
                 slot.currentItem = newItem;
                 newItem.transform.SetParent(slot.transform);
                 newItem.GetComponent<RectTransform>().anchoredPosition = Vector2.zero;
+                inventoryControler.ReBuildItemCounts();
                 return;
             }
         }
