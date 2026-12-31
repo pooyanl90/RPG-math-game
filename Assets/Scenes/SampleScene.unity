@@ -535,6 +535,15 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   crowAliveSprite: {fileID: 21300000, guid: c965f55c7dcb9fc4fa60bc466a5fcba6, type: 3}
   crowFlyingSprite: {fileID: 21300000, guid: fb3f81deabbffa744a75f0ced3c38968, type: 3}
+  crowFlyFrames:
+  - {fileID: 21300000, guid: 9735e4a7513b442d9327026a5007631b, type: 3}
+  - {fileID: 21300000, guid: d410224277874db09f309eca694e7f0a, type: 3}
+  - {fileID: 21300000, guid: b8d2138993b5422a92b0fb1380a85365, type: 3}
+  - {fileID: 21300000, guid: 57ab341f79f7473091fb2c0436a7503d, type: 3}
+  - {fileID: 21300000, guid: d685fe9799e94e61b077f325a2cf3758, type: 3}
+  - {fileID: 21300000, guid: 9366bde28aa340d09ad46d75abb1aa3d, type: 3}
+  - {fileID: 21300000, guid: d716e5e307a241f8ad3b99bd4501223c, type: 3}
+  flyFrameDuration: 0.08
   crowDeadSprite: {fileID: 21300000, guid: be555572dcb593e4abc40e4d70a81ee2, type: 3}
   flapInterval: 0.35
   bobAmplitude: 0.12
@@ -18295,6 +18304,7 @@ MonoBehaviour:
   waterBottlePickupPrefab: {fileID: 704193706}
   emptyBarrelSprite: {fileID: 21300000, guid: 10375e0e5042627498ace535440e2baa, type: 3}
   fullBarrelSprite: {fileID: 21300000, guid: 9b0d7c14da4aaf5408642777c38deae4, type: 3}
+  fullCrowBarrelSprite: {fileID: 21300000, guid: b04ded3a686541bbb95947faa9db8eee, type: 3}
   customSdfFont: {fileID: 11400000, guid: 1f8e2bcf2d3244d49b9a8ed8e09e65d5, type: 2}
   crowProblemBaseReward: 3000
   barrelProblemBaseReward: 3000
