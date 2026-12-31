@@ -537,13 +537,19 @@ MonoBehaviour:
   crowFlyingSprite: {fileID: 21300000, guid: fb3f81deabbffa744a75f0ced3c38968, type: 3}
   crowFlyFrames:
   - {fileID: 21300000, guid: 9735e4a7513b442d9327026a5007631b, type: 3}
-  - {fileID: 21300000, guid: d410224277874db09f309eca694e7f0a, type: 3}
-  - {fileID: 21300000, guid: b8d2138993b5422a92b0fb1380a85365, type: 3}
   - {fileID: 21300000, guid: 57ab341f79f7473091fb2c0436a7503d, type: 3}
+  - {fileID: 21300000, guid: b8d2138993b5422a92b0fb1380a85365, type: 3}
   - {fileID: 21300000, guid: d685fe9799e94e61b077f325a2cf3758, type: 3}
-  - {fileID: 21300000, guid: 9366bde28aa340d09ad46d75abb1aa3d, type: 3}
   - {fileID: 21300000, guid: d716e5e307a241f8ad3b99bd4501223c, type: 3}
+  - {fileID: 21300000, guid: b50b4504ccb94690a1919e29eadfeae6, type: 3}
+  - {fileID: 21300000, guid: 9366bde28aa340d09ad46d75abb1aa3d, type: 3}
+  - {fileID: 21300000, guid: d410224277874db09f309eca694e7f0a, type: 3}
   flyFrameDuration: 0.08
+  patrols: 1
+  patrolRangeX: 1.5
+  patrolRangeY: 0.7
+  patrolSpeed: 1
+  faceMovementDirection: 1
   crowDeadSprite: {fileID: 21300000, guid: be555572dcb593e4abc40e4d70a81ee2, type: 3}
   flapInterval: 0.35
   bobAmplitude: 0.12

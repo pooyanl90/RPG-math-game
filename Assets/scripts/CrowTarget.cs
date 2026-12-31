@@ -31,6 +31,22 @@ public class CrowTarget : MonoBehaviour
     public float bobAmplitude = 0.12f;
     public float bobSpeed = 2.4f;
 
+    [Header("حرکت کلاغ در صحنه")]
+    [Tooltip("اگر فعال باشد، کلاغ زنده به‌طور نرم در اطراف نقطهٔ اولیه‌اش پرواز می‌کند. اگر غیرفعال باشد، همان حرکت بالا-پایین (bob) را دارد.")]
+    public bool patrols = true;
+
+    [Tooltip("حداکثر مسافتی که کلاغ به چپ و راست از نقطهٔ اولیه‌اش فاصله می‌گیرد (واحد بازی). قابل تغییر.")]
+    public float patrolRangeX = 1.5f;
+
+    [Tooltip("حداکثر مسافتی که کلاغ به بالا و پایین از نقطهٔ اولیه‌اش فاصله می‌گیرد (واحد بازی). قابل تغییر.")]
+    public float patrolRangeY = 0.7f;
+
+    [Tooltip("سرعت پرواز؛ هرچه بزرگ‌تر باشد، کلاغ سریع‌تر در محیط می‌چرخد.")]
+    public float patrolSpeed = 1f;
+
+    [Tooltip("اگر فعال باشد، وقتی کلاغ به سمت چپ حرکت می‌کند اسپرایت خودکار برعکس (flip) می‌شود.")]
+    public bool faceMovementDirection = true;
+
     [Header("تنظیمات افتادن روی زمین")]
     public float groundY = -0.2f;
     public float fallDuration = 0.65f;
@@ -45,8 +61,8 @@ public class CrowTarget : MonoBehaviour
     private float flapTimer;
     private bool showingFlyFrame;
     private int flyFrameIndex;
-    private int flyFrameDirection = 1; // چرخه پایین‌رفت و بالابرگشت (ping-pong)
     private float flyFrameTimer;
+    private float patrolPhase; // فاز تصادفی اولیه تا کلاغ‌های مختلف با هم هماهنگ نباشند
 
     private void Awake()
     {
@@ -58,7 +74,8 @@ public class CrowTarget : MonoBehaviour
         if (pickupCollider != null) pickupCollider.enabled = false;
         flyFrameIndex = 0;
         flyFrameTimer = 0f;
-        flyFrameDirection = 1;
+        patrolPhase = Random.Range(0f, Mathf.PI * 2f);
+        if (spriteRenderer != null) spriteRenderer.flipX = false;
 
         if (crowFlyFrames != null && crowFlyFrames.Length > 0 && crowFlyFrames[0] != null)
         {
@@ -71,25 +88,36 @@ public class CrowTarget : MonoBehaviour
     {
         if (IsDead) return;
 
-        // انیمیشن حرکت نرم و بال‌زدن کلاغ روی آنتن
-        float yOffset = Mathf.Sin(Time.time * bobSpeed) * bobAmplitude;
-        transform.position = initialPosition + new Vector3(0f, yOffset, 0f);
+        // حرکت کلاغ در صحنه (اگر فعال باشد، در اطراف نقطهٔ اولیه‌اش می‌چرخد)
+        if (patrols)
+        {
+            float t = Time.time * Mathf.Max(0.01f, patrolSpeed);
+            float x = Mathf.Sin(t * 0.9f + patrolPhase) * patrolRangeX;
+            float y = Mathf.Sin(t * 1.35f + patrolPhase * 1.7f) * patrolRangeY;
+            float bob = Mathf.Sin(Time.time * bobSpeed) * bobAmplitude;
+            transform.position = initialPosition + new Vector3(x, y + bob, 0f);
+
+            if (faceMovementDirection)
+            {
+                float velocityX = Mathf.Cos(t * 0.9f + patrolPhase) * patrolRangeX;
+                spriteRenderer.flipX = velocityX < -0.001f;
+            }
+        }
+        else
+        {
+            float yOffset = Mathf.Sin(Time.time * bobSpeed) * bobAmplitude;
+            transform.position = initialPosition + new Vector3(0f, yOffset, 0f);
+        }
 
         if (crowFlyFrames != null && crowFlyFrames.Length > 0)
         {
-            // انیمیشن کامل بال‌زدن کلاغ: فریم‌ها را به‌ترتیب پایین‌رفت و بعد به‌همان ترتیب برگشت بالا تکرار می‌کنیم (ping-pong).
+            // انیمیشن کامل بال‌زدن کلاغ: فریم‌ها را به‌ترتیب چرخه (۱ تا ۸) پشت‌سرهم تکرار می‌کنیم.
             flyFrameTimer += Time.deltaTime;
             float perFrame = flyFrameDuration > 0f ? flyFrameDuration : 0.08f;
             if (flyFrameTimer >= perFrame)
             {
                 flyFrameTimer = 0f;
-                int next = flyFrameIndex + flyFrameDirection;
-                if (next < 0 || next >= crowFlyFrames.Length)
-                {
-                    flyFrameDirection = -flyFrameDirection;
-                    next = Mathf.Clamp(flyFrameIndex + flyFrameDirection, 0, crowFlyFrames.Length - 1);
-                }
-                flyFrameIndex = next;
+                flyFrameIndex = (flyFrameIndex + 1) % crowFlyFrames.Length;
                 Sprite frame = crowFlyFrames[flyFrameIndex];
                 if (frame != null) spriteRenderer.sprite = frame;
             }
@@ -164,10 +192,11 @@ public class CrowTarget : MonoBehaviour
         IsOnGround = false;
         transform.position = initialPosition;
         transform.localEulerAngles = Vector3.zero;
+        if (spriteRenderer != null) spriteRenderer.flipX = false;
 
         flyFrameIndex = 0;
         flyFrameTimer = 0f;
-        flyFrameDirection = 1;
+        patrolPhase = Random.Range(0f, Mathf.PI * 2f);
 
         if (crowFlyFrames != null && crowFlyFrames.Length > 0 && crowFlyFrames[0] != null)
         {
