@@ -15,7 +15,7 @@ using UnityEngine.UI;
 /// ۳) بازیکن یک کلاغ، یک بشکه و یک بطری آب در محله پیدا می‌کند (می‌روند در کوله‌پشتی).
 /// ۴) در کوله‌پشتی بطری آب را روی بشکه می‌کشد؛ بشکه پر از آب می‌شود و بطری حذف می‌شود.
 /// ۵) حجم بشکه (۴.۵ متر مکعب) با فیلد جواب ثبت می‌شود.
-/// ۶) در پایان در کوله‌پشتی کلاغ را روی بشکه می‌کشد؛ برنامه حجم کلاغ (۰.۰۰۱۵ متر مکعب) را اعلام می‌کند.
+/// ۶) در پایان در کوله‌پشتی کلاغ را روی بشکه می‌کشد؛ اسپرایت بشکه به «بشکهٔ پر از آب با کلاغ مرده» عوض می‌شود و برنامه حجم کلاغ (۰.۰۰۱۵ متر مکعب) را اعلام می‌کند.
 /// هیچ دکمهٔ پایینی برای گذاشتن بشکه/پر کردن آب/انداختن کلاغ وجود ندارد؛ همه‌چیز با درگ در کوله‌پشتی انجام می‌شود.
 /// راهنما (Hint) در هر مسئله مرحله‌به‌مرحله نشان داده می‌شود. هزینه راهنما با فیلد
 /// hintCostMode مشخص می‌شود: DeductFromReward = کسر از پاداش آینده،
@@ -58,6 +58,9 @@ public class Stage1Controller : MonoBehaviour
 
     [Tooltip("اسپرایت بشکهٔ پر از آب؛ بعد از کشیدن بطری آب روی بشکه در کوله‌پشتی نمایش داده می‌شود.")]
     public Sprite fullBarrelSprite;
+
+    [Tooltip("اسپرایت بشکهٔ پر از آب با کلاغ مرده درون آن؛ بعد از کشیدن کلاغ روی بشکه در کوله‌پشتی نمایش داده می‌شود. اگر خالی باشد، از fullBarrelSprite استفاده می‌شود.")]
+    public Sprite fullCrowBarrelSprite;
 
     [Header("فونت قابل تغییر (SDF)")]
     [Tooltip("اگر این فونت ست شود، برای دراپ‌داون یکا و متن‌های جدید از همین فونت SDF استفاده می‌شود.")]
@@ -349,9 +352,11 @@ public class Stage1Controller : MonoBehaviour
         else if (BarrelProblemSolved)
         {
             barrelFilledInBackpack = true;
+            // اگر کلاغ هم قبلاً داخل بشکه انداخته شده باشد، اسپرایت بشکهٔ پر با کلاغ مرده نمایش داده می‌شود.
+            bool crowInBarrel = crowDroppedInBarrel || CrowVolumeProblemSolved;
 
             GameObject barrelInBackpack = FindInBackpackItem(barrelItemId);
-            if (barrelInBackpack != null) SetBarrelItemSprite(barrelInBackpack, filled: true);
+            if (barrelInBackpack != null) SetBarrelItemSprite(barrelInBackpack, filled: true, withCrow: crowInBarrel);
         }
 
         EnsureStagePickups();
@@ -532,7 +537,7 @@ public class Stage1Controller : MonoBehaviour
     /// <summary>
     /// ترکیب در کوله‌پشتی (از itemDragHandler صدا زده می‌شود):
     /// بطری آب روی بشکه ← بشکه پر می‌شود (اسپرایت عوض می‌شود) و بطری حذف می‌شود.
-    /// کلاغ روی بشکهٔ پر ← مرحله تمام می‌شود و پاپ‌آپ حجم کلاغ بالا می‌آید.
+    /// کلاغ روی بشکهٔ پر ← اسپرایت بشکه به «بشکهٔ پر از آب با کلاغ مرده» عوض می‌شود و پاپ‌آپ حجم کلاغ بالا می‌آید.
     /// برمی‌گرداند آیا ترکیب قبول شده است یا نه (حذف آیتم درگ‌شده کار itemDragHandler است).
     /// </summary>
     public bool TryBackpackCombine(int draggedItemId, GameObject targetItemObject)
@@ -570,7 +575,7 @@ public class Stage1Controller : MonoBehaviour
             }
 
             barrelFilledInBackpack = true;
-            SetBarrelItemSprite(targetItemObject, filled: true);
+            SetBarrelItemSprite(targetItemObject, filled: true, withCrow: true);
             crowDroppedInBarrel = true;
             ShowMessage("پس از اینکه کلاغ را در بشکه انداختی آب تا ارتفاع ۲ متری بالا آمد! حالا حجم کلاغ را حساب کن");
             RefreshStage();
@@ -580,13 +585,23 @@ public class Stage1Controller : MonoBehaviour
         return false;
     }
 
-    /// <summary>اسپرایت آیتم بشکه در کوله‌پشتی را خالی/پر می‌کند. اگر اسپرایت ست نشده باشد،
-    /// با تغییر رنگ آیتم پر بودن را نشان می‌دهد تا مرحله بدون اسپرایت هم قابل بازی باشد.</summary>
-    private void SetBarrelItemSprite(GameObject barrelItemObject, bool filled)
+    /// <summary>
+    /// اسپرایت آیتم بشکه در کوله‌پشتی را تنظیم می‌کند: خالی / پر از آب / پر از آب با کلاغ مرده.
+    /// اگر اسپرایت ست نشده باشد، با تغییر رنگ آیتم پر بودن را نشان می‌دهد تا مرحله بدون اسپرایت هم قابل بازی باشد.
+    /// </summary>
+    private void SetBarrelItemSprite(GameObject barrelItemObject, bool filled, bool withCrow = false)
     {
         if (barrelItemObject == null) return;
 
-        Sprite sprite = filled ? fullBarrelSprite : emptyBarrelSprite;
+        Sprite sprite = null;
+        if (withCrow)
+        {
+            sprite = fullCrowBarrelSprite != null ? fullCrowBarrelSprite : fullBarrelSprite;
+        }
+        else
+        {
+            sprite = filled ? fullBarrelSprite : emptyBarrelSprite;
+        }
 
         Image image = barrelItemObject.GetComponent<Image>();
         if (image == null) image = barrelItemObject.GetComponentInChildren<Image>(true);
